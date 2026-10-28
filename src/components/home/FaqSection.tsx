@@ -13,7 +13,7 @@ import operatorImg from "@/assets/operator.jpg";
 import logoImg from "@/assets/logo.png";
 
 const servicesList = [
-  "70+ Commercial Units",
+  "47+ Commercial Units",
   "No Credit Card Req.",
   "Turnkey Operators",
   "Cash & Zelle Accepted",
@@ -164,7 +164,7 @@ export function FaqSection() {
                 to="/equipment"
                 className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#0040DD] to-[#16A34A] text-white border border-white/20 text-[11px] font-black uppercase tracking-widest rounded-full px-7 py-3 shadow-lg hover:scale-[1.03] active:scale-[0.97] transition-all duration-200 w-full sm:w-auto cursor-pointer"
               >
-                <span>Browse 70+ Fleet Units</span>
+                <span>Browse 47+ Fleet Units</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <a

@@ -96,7 +96,7 @@ export function CinematicCtaSection() {
 
           {/* Subtitle */}
           <p className="text-slate-200 text-[14px] sm:text-[16px] lg:text-[17px] leading-relaxed font-medium max-w-2xl mb-8">
-            Over 70+ work-ready pickups, heavy-duty goosenecks, dump trailers, and earthmoving machinery ready for pickup on S Wilcrest Dr or delivery straight to your jobsite.
+            Over 47+ work-ready pickups, heavy-duty goosenecks, dump trailers, and earthmoving machinery ready for pickup on S Wilcrest Dr or delivery straight to your jobsite.
           </p>
 
           {/* Dual Primary Call-to-Actions */}
@@ -106,7 +106,7 @@ export function CinematicCtaSection() {
               className="inline-flex items-center gap-2.5 bg-white hover:bg-slate-100 text-slate-950 text-xs sm:text-sm font-black uppercase tracking-widest rounded-full px-7 py-3.5 transition-all duration-300 shadow-xl hover:scale-[1.03] active:scale-[0.97] cursor-pointer"
             >
               <Truck className="size-4 text-[#0040DD]" />
-              <span>Explore 70+ Units</span>
+              <span>Explore 47+ Units</span>
               <ArrowRight className="size-4" />
             </Link>
 

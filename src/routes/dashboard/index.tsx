@@ -464,7 +464,7 @@ function DashboardOverviewPage() {
             to="/dashboard/equipment"
             className="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
           >
-            <span>Manage All 70+ Fleet Units</span>
+            <span>Manage All 47+ Fleet Units</span>
             <ChevronRight className="size-3.5 text-slate-400" />
           </Link>
         </div>

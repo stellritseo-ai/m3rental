@@ -190,7 +190,7 @@ export function QuickSearch() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex size-2.5 rounded-full bg-[#16A34A]" />
             </span>
-            <span>70+ equipment units ready for Houston yard pickup or site delivery</span>
+            <span>47+ equipment units ready for Houston yard pickup or site delivery</span>
           </div>
 
           {/* Action CTAs */}

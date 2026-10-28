@@ -38,7 +38,7 @@ export function AboutSection() {
     },
     {
       icon: Truck,
-      title: "70+ Diverse Rental Fleet",
+      title: "47+ Diverse Rental Fleet",
       desc: "Half-ton to 1-ton trucks, dump trailers, passenger vans & earthmovers.",
       iconColor: "text-[#0040DD]",
       bgColor: "bg-blue-50 border-blue-200/60",

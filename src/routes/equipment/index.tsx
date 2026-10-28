@@ -241,7 +241,7 @@ function CatalogPage() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#16A34A]" />
             </span>
-            <span>Houston Fleet Inventory • 70+ Units Ready</span>
+            <span>Houston Fleet Inventory • 47+ Units Ready</span>
             <Sparkles className="size-3 text-[#0040DD]" />
           </div>
 

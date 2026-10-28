@@ -44,13 +44,13 @@ export const Route = createFileRoute("/about")({
       {
         name: "description",
         content:
-          "Learn about M3 Rental in Houston, TX. Locally owned commercial equipment rental partner serving general contractors, trades, and businesses with 70+ units, flexible payments, and $0 credit card barriers.",
+          "Learn about M3 Rental in Houston, TX. Locally owned commercial equipment rental partner serving general contractors, trades, and businesses with 47+ units, flexible payments, and $0 credit card barriers.",
       },
       { property: "og:title", content: "About M3 Rental | Houston, TX" },
       {
         property: "og:description",
         content:
-          "Equipment that helps you get the job done — 70+ commercial rental units in Houston, Texas with cash/Zelle/Cash App/Stripe acceptance and turnkey machine operators.",
+          "Equipment that helps you get the job done — 47+ commercial rental units in Houston, Texas with cash/Zelle/Cash App/Stripe acceptance and turnkey machine operators.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -151,7 +151,7 @@ const aboutFaqs = [
   },
   {
     q: "What types of machinery and commercial vehicles do you maintain?",
-    a: "Our fleet includes 70+ units: half-ton to 1-ton crew cab pickups, 14,000 lb hydraulic dump trailers, gooseneck flatbeds, backhoe loaders, mini excavators, passenger shuttle vans, and specialty utility rigs like bucket trucks and mobile LED trailers.",
+    a: "Our fleet includes 47+ units: half-ton to 1-ton crew cab pickups, 14,000 lb hydraulic dump trailers, gooseneck flatbeds, backhoe loaders, mini excavators, passenger shuttle vans, and specialty utility rigs like bucket trucks and mobile LED trailers.",
   },
   {
     q: "How do you ensure machinery is safe and job-ready before dispatch?",
@@ -214,7 +214,7 @@ function AboutPage() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
               </span>
-              <span>70+ Commercial Units • Locally Owned & Operated • Houston Yard</span>
+              <span>47+ Commercial Units • Locally Owned & Operated • Houston Yard</span>
             </span>
           </div>
 
@@ -258,7 +258,7 @@ function AboutPage() {
               to="/equipment"
               className="btn-base btn-glass font-bold"
             >
-              <span>Explore 70+ Units</span>
+              <span>Explore 47+ Units</span>
               <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -266,7 +266,7 @@ function AboutPage() {
           {/* Hero 4-Item Trust Grid - Compact & Centered */}
           <div className="mt-6 sm:mt-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-3xl mx-auto pt-4 sm:pt-5 border-t border-white/15 text-center">
             <div className="rounded-xl bg-black/40 backdrop-blur-md border border-white/10 p-2.5 sm:p-3 text-center">
-              <span className="block text-sm sm:text-base font-black text-white font-display">70+ Units</span>
+              <span className="block text-sm sm:text-base font-black text-white font-display">47+ Units</span>
               <span className="text-[10.5px] sm:text-[11px] font-semibold text-slate-300">Commercial Fleet</span>
             </div>
             <div className="rounded-xl bg-black/40 backdrop-blur-md border border-white/10 p-2.5 sm:p-3 text-center">

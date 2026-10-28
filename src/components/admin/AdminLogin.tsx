@@ -259,7 +259,7 @@ export function AdminLogin({ onSuccess }: AdminLoginProps) {
                 <Truck className="size-3 text-[#0040DD]" />
                 <span>Fleet Ready</span>
               </div>
-              <div className="text-lg xl:text-xl font-black text-white">70+ Units</div>
+              <div className="text-lg xl:text-xl font-black text-white">47+ Units</div>
               <div className="text-[10px] text-slate-400">Cranes, trucks &amp; trailers</div>
             </div>
 

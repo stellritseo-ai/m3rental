@@ -883,7 +883,7 @@ function BlogPostDetailPage() {
                     to="/equipment"
                     className="w-full py-3 rounded-xl bg-white text-[#0040DD] font-black text-xs text-center shadow-lg hover:bg-slate-100 transition-all"
                   >
-                    Explore Full 70+ Machine Fleet
+                    Explore Full 47+ Machine Fleet
                   </Link>
                   <a
                     href={`tel:${site.phone}`}

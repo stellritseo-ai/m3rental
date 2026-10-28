@@ -54,7 +54,7 @@ export const faqs = [
   },
   {
     q: "How many pieces of equipment do you have?",
-    a: "M3 Rental offers 70+ rental options spanning work trucks, utility trailers, dump trailers, excavators, loaders, tractors, and specialty machinery.",
+    a: "M3 Rental offers 47+ rental options spanning work trucks, utility trailers, dump trailers, excavators, loaders, tractors, and specialty machinery.",
   },
   {
     q: "Where are you located in Houston?",

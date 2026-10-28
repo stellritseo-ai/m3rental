@@ -219,7 +219,7 @@ function DashboardLayout() {
           label: "Fleet Equipment",
           to: "/dashboard/equipment",
           icon: Package,
-          badge: "70+ Units",
+          badge: "47+ Units",
           badgeColor: "bg-blue-500/20 text-blue-300 border border-blue-400/30",
         },
         {

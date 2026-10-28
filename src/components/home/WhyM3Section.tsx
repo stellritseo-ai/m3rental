@@ -39,7 +39,7 @@ const features = [
   },
   {
     icon: Truck,
-    title: "70+ Commercial Units",
+    title: "47+ Commercial Units",
     desc: "Heavy-duty pickups, goosenecks, dump trailers, vans & earthmovers.",
   },
   {
@@ -65,7 +65,7 @@ const features = [
 ];
 
 const trustStats = [
-  { value: "70+", label: "Rental Units" },
+  { value: "47+", label: "Rental Units" },
   { value: "$0", label: "Credit Card Req." },
   { value: "100%", label: "Houston Local" },
   { value: "6 Days", label: "Mon–Sat Support" },
@@ -140,7 +140,7 @@ export function WhyM3Section() {
               className="text-slate-500 text-[14px] sm:text-[15px] leading-relaxed font-medium max-w-2xl"
               style={{ marginTop: "-5px", marginBottom: "10px" }}
             >
-              Over 70+ commercial trucks, heavy trailers, and earthmoving machinery ready for immediate dispatch across Houston and neighboring Texas communities — without credit walls or corporate delays.
+              Over 47+ commercial trucks, heavy trailers, and earthmoving machinery ready for immediate dispatch across Houston and neighboring Texas communities — without credit walls or corporate delays.
             </p>
 
             {/* Feature Grid (8 items in 2 columns like Brown project) */}
@@ -174,7 +174,7 @@ export function WhyM3Section() {
                 to="/equipment"
                 className="inline-flex items-center justify-center gap-2 bg-[#0F172A] hover:bg-[#1E293B] text-white text-[11px] font-black uppercase tracking-widest rounded-full px-6 py-3 transition-all duration-300 shadow-md hover:scale-[1.03] active:scale-[0.97] cursor-pointer w-full sm:w-auto"
               >
-                <span>Explore All 70+ Units</span>
+                <span>Explore All 47+ Units</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <a

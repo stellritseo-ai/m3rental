@@ -42,7 +42,7 @@ export const Route = createFileRoute("/contact")({
       {
         name: "description",
         content:
-          "Reserve equipment with M3 Rental in Houston, TX. $0 credit card required. Call (281) 933-5000 or visit our Southwest Houston yard at 11732 S Wilcrest Dr. Fast 15-min turnaround on 70+ units.",
+          "Reserve equipment with M3 Rental in Houston, TX. $0 credit card required. Call (281) 933-5000 or visit our Southwest Houston yard at 11732 S Wilcrest Dr. Fast 15-min turnaround on 47+ units.",
       },
       { property: "og:title", content: "Contact M3 Rental | Houston, TX" },
       {
@@ -234,7 +234,7 @@ function ContactPage() {
           {/* Hero 4-Item Trust Grid - Compact & Centered */}
           <div className="mt-6 sm:mt-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-3xl mx-auto pt-4 sm:pt-5 border-t border-white/15 text-center">
             <div className="rounded-xl bg-black/40 backdrop-blur-md border border-white/10 p-2.5 sm:p-3 text-center">
-              <span className="block text-sm sm:text-base font-black text-white font-display">70+ Units</span>
+              <span className="block text-sm sm:text-base font-black text-white font-display">47+ Units</span>
               <span className="text-[10.5px] sm:text-[11px] font-semibold text-slate-300">Active Commercial Fleet</span>
             </div>
             <div className="rounded-xl bg-black/40 backdrop-blur-md border border-white/10 p-2.5 sm:p-3 text-center">
@@ -813,7 +813,7 @@ function ContactPage() {
               to="/equipment"
               className="btn-base btn-glass font-bold"
             >
-              <span>Explore 70+ Rental Units</span>
+              <span>Explore 47+ Rental Units</span>
               <ArrowRight className="size-4" />
             </Link>
           </div>

@@ -55,7 +55,7 @@ export const Route = createFileRoute("/how-it-works")({
       {
         property: "og:description",
         content:
-          "Frictionless commercial equipment procurement: browse 70+ units, confirm in 15 minutes, pay via Cash/Zelle/Cash App/Stripe, and roll out to your jobsite.",
+          "Frictionless commercial equipment procurement: browse 47+ units, confirm in 15 minutes, pay via Cash/Zelle/Cash App/Stripe, and roll out to your jobsite.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -68,13 +68,13 @@ const steps = [
   {
     step: "01",
     title: "Browse Fleet & Select Machinery",
-    desc: "Explore 70+ commercial trucks, heavy trailers, and earthmoving machinery. Choose between self-operated equipment, operator-supported machinery, or our rent-to-buy track.",
+    desc: "Explore 47+ commercial trucks, heavy trailers, and earthmoving machinery. Choose between self-operated equipment, operator-supported machinery, or our rent-to-buy track.",
     icon: Search,
     color: "text-[#0040DD]",
     bg: "bg-blue-50 border-blue-200/80",
     badge: "Step 01 • Select Fleet",
     highlights: [
-      "70+ commercial units online",
+      "47+ commercial units online",
       "Transparent flat day/week/month rates",
       "Half-ton to 1-ton trucks, 14K dump trailers & excavators",
     ],

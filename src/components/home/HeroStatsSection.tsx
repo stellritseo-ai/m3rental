@@ -4,7 +4,7 @@ import { Reveal } from "@/components/site/Reveal";
 const heroStats = [
   {
     icon: Boxes,
-    value: "70+",
+    value: "47+",
     label: "Rental Products",
     color: "text-[#0040DD]",
     bg: "bg-blue-50 text-[#0040DD]",

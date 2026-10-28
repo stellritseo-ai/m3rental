@@ -18,13 +18,13 @@ const steps = [
   {
     step: "01",
     title: "Browse & Select Equipment",
-    desc: "Explore 70+ commercial trucks, heavy trailers, and earthmoving machinery with transparent day, week, and monthly pricing.",
+    desc: "Explore 47+ commercial trucks, heavy trailers, and earthmoving machinery with transparent day, week, and monthly pricing.",
     icon: Search,
     accent: "from-[#0040DD] to-[#1E40AF]",
     borderHover: "hover:border-[#0040DD]/40",
     badgeBg: "bg-[#0040DD] text-white shadow-blue-500/30",
     iconBg: "bg-[#0040DD]/10 text-[#0040DD] border-[#0040DD]/20",
-    highlights: ["70+ Active Units", "Clear Upfront Rates", "Heavy-Duty Fleet"],
+    highlights: ["47+ Active Units", "Clear Upfront Rates", "Heavy-Duty Fleet"],
   },
   {
     step: "02",
@@ -210,7 +210,7 @@ export function HowItWorksSection() {
                 className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-100 text-slate-950 text-[11px] font-black uppercase tracking-widest rounded-full px-5 py-3 transition-all duration-300 shadow-md hover:scale-[1.03] active:scale-[0.97] cursor-pointer w-full sm:w-auto"
               >
                 <Truck className="w-3.5 h-3.5" />
-                <span>Explore 70+ Units</span>
+                <span>Explore 47+ Units</span>
               </Link>
               <a
                 href={site.phoneHref}

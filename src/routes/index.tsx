@@ -37,7 +37,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "M3 Rental rents trucks, trailers, construction, utility and specialty equipment in Houston, TX. 70+ rental options, operator available, Cash/Zelle/Cash App/Stripe accepted.",
+          "M3 Rental rents trucks, trailers, construction, utility and specialty equipment in Houston, TX. 47+ rental options, operator available, Cash/Zelle/Cash App/Stripe accepted.",
       },
       {
         property: "og:title",
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "The equipment you need, when you need it. 70+ rental options in Houston with flexible payments and operator-supported machinery.",
+          "The equipment you need, when you need it. 47+ rental options in Houston with flexible payments and operator-supported machinery.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

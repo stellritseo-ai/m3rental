@@ -302,7 +302,7 @@ export function HeaderSearchModal({ isOpen, onClose }: HeaderSearchModalProps) {
                     onClick={onClose}
                     className="text-xs font-bold text-[#0040DD] hover:underline flex items-center gap-1"
                   >
-                    View All 70+ Units <ArrowRight className="size-3" />
+                    View All 47+ Units <ArrowRight className="size-3" />
                   </Link>
                 </div>
 

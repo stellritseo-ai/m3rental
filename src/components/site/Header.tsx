@@ -186,7 +186,7 @@ export function Header() {
 
             <div className="hidden xl:flex items-center gap-1.5 border-l border-white/15 pl-3.5 text-[11px] font-semibold text-slate-300">
               <span className="text-[#F59E0B]">★</span>
-              <span>{t("topbar.options", "70+ Local Rental Options")}</span>
+              <span>{t("topbar.options", "47+ Local Rental Options")}</span>
             </div>
           </div>
 
@@ -278,7 +278,7 @@ export function Header() {
                             to="/equipment"
                             className="text-[11px] font-extrabold uppercase text-[#0040DD] hover:text-[#16A34A] tracking-wider transition-colors flex items-center gap-1 group/all"
                           >
-                            <span>{t("submenu.exploreAll", "Explore All 70+ Equipment")}</span>
+                            <span>{t("submenu.exploreAll", "Explore All 47+ Equipment")}</span>
                             <ArrowRight className="size-3.5 group-hover/all:translate-x-1 transition-transform" />
                           </Link>
                         </div>

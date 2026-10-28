@@ -176,7 +176,7 @@ export function HeroSection() {
               to="/equipment"
               className="btn-base btn-primary text-xs sm:text-sm font-extrabold uppercase tracking-wider w-full sm:w-auto justify-center shadow-lg"
             >
-              <span>Browse 70+ Equipment</span>
+              <span>Browse 47+ Equipment</span>
               <ArrowRight className="size-4" />
             </Link>
             <a

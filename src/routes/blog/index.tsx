@@ -523,7 +523,7 @@ function BlogIndexPage() {
                 Need Commercial Heavy Machinery for Your Houston Project?
               </h3>
               <p className="mt-3 text-sm sm:text-base text-blue-100 leading-relaxed">
-                Browse our 70+ piece Tier-4 verified fleet of excavators, cranes, lowboys, and reach
+                Browse our 47+ piece Tier-4 verified fleet of excavators, cranes, lowboys, and reach
                 forklifts with guaranteed on-time site drop-off.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-4">

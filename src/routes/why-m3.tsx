@@ -48,7 +48,7 @@ export const Route = createFileRoute("/why-m3")({
       {
         name: "description",
         content:
-          "Discover why Houston contractors and commercial businesses partner with M3 Rental. $0 credit card required, rent-to-buy equity options, turnkey machine operators, and 70+ commercial units with 15-min dispatch.",
+          "Discover why Houston contractors and commercial businesses partner with M3 Rental. $0 credit card required, rent-to-buy equity options, turnkey machine operators, and 47+ commercial units with 15-min dispatch.",
       },
       {
         property: "og:title",
@@ -138,7 +138,7 @@ const commercialPillars = [
   },
   {
     icon: Truck,
-    title: "70+ Commercial-Grade Units",
+    title: "47+ Commercial-Grade Units",
     desc: "From half-ton and 1-ton crew cabs to 14K hydraulic dump trailers, goosenecks, passenger vans, and excavation rigs. Inspected and maintained for maximum jobsite uptime.",
     color: "text-[#0040DD]",
     bg: "bg-blue-50 border-blue-200/70",
@@ -222,7 +222,7 @@ const businessFaqs = [
   },
   {
     q: "Do you offer discounted weekly and monthly commercial project rates?",
-    a: "Yes. All units in our 70+ commercial fleet feature volume-discounted weekly rates and extended monthly commercial contract terms. Call our dispatch desk at (281) 933-5000 for customized multi-machine package quotes.",
+    a: "Yes. All units in our 47+ commercial fleet feature volume-discounted weekly rates and extended monthly commercial contract terms. Call our dispatch desk at (281) 933-5000 for customized multi-machine package quotes.",
   },
   {
     q: "What documentation does our company need to pick up equipment?",
@@ -329,7 +329,7 @@ function WhyM3Page() {
               to="/equipment"
               className="btn-base btn-glass font-bold"
             >
-              <span>Explore 70+ Units</span>
+              <span>Explore 47+ Units</span>
               <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -617,7 +617,7 @@ function WhyM3Page() {
             </h2>
 
             <p className="text-slate-500 text-[14px] sm:text-[15px] leading-relaxed font-medium max-w-xl mx-auto">
-              Our 70+ unit fleet supports builders, sub-crews, and specialty service trades on jobsites from Katy to Galveston.
+              Our 47+ unit fleet supports builders, sub-crews, and specialty service trades on jobsites from Katy to Galveston.
             </p>
           </Reveal>
 

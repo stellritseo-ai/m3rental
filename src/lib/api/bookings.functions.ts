@@ -3,6 +3,8 @@ import { z } from "zod";
 import { connectDB } from "../db";
 import { CLOUDINARY_PROOF_FOLDER, isDataUrl, uploadToCloudinary } from "../cloudinary.server";
 import { upsertCustomer } from "../customers.server";
+import { sendBookingNotificationEmail } from "../email.server";
+import { checkFormBotSignals } from "../security.server";
 
 export type PaymentMethod = "zelle" | "cashapp" | "cash";
 export type BookingStatus = "pending" | "confirmed" | "cancelled";
@@ -169,9 +171,19 @@ export const createBookingDb = createServerFn({ method: "POST" })
       paymentScreenshot: z.string(),
       governmentId: z.string().optional(),
       operationMode: z.enum(["self", "operator"]).optional(),
+      website: z.string().optional(),
+      formLoadedAt: z.number().optional(),
     })
   )
   .handler(async ({ data }) => {
+    const botCheck = checkFormBotSignals({
+      honeypot: data.website,
+      formLoadedAt: data.formLoadedAt,
+    });
+    if (botCheck.blocked) {
+      return { success: false, persisted: false, error: botCheck.error || "Request blocked." };
+    }
+
     const now = new Date();
     const datePrefix = now.toISOString().slice(0, 10).replace(/-/g, "");
     const randomSuffix = Math.floor(100 + Math.random() * 900);
@@ -283,6 +295,27 @@ export const createBookingDb = createServerFn({ method: "POST" })
         bookingId,
         itemName: data.vehicleName,
         amount: totalAmount,
+      });
+
+      // Notify configured Zoho inbox (from .env)
+      await sendBookingNotificationEmail({
+        id: bookingId,
+        vehicleName: data.vehicleName,
+        customerName: data.customer.fullName,
+        customerPhone: data.customer.phone,
+        customerEmail: data.customer.email,
+        customerAddress: data.customer.address,
+        customerNotes: data.customer.notes,
+        pickupDate: data.pickupDate,
+        returnDate: data.returnDate,
+        rentalDays,
+        dailyRate,
+        totalAmount,
+        paymentMethod: data.paymentMethod,
+        operationMode: data.operationMode || "self",
+        paymentScreenshot,
+        governmentId,
+        createdAt: newBooking.createdAt,
       });
 
       console.log(`[DB] Created booking ${bookingId} in MongoDB`);

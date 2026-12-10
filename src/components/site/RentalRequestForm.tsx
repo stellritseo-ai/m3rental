@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Calendar,
@@ -36,6 +36,7 @@ export function RentalRequestForm({
   const { fleet } = useManagedFleet();
   const currentEquipment = fleet || [];
   const formId = useId();
+  const formLoadedAtRef = useRef<number>(Date.now());
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -46,6 +47,7 @@ export function RentalRequestForm({
     operator: "Self-Operated (No driver needed)",
     jobsiteLocation: "",
     message: "",
+    website: "", // anti-bot honeypot
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -63,7 +65,7 @@ export function RentalRequestForm({
     }
   };
 
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.name.trim() || !form.phone.trim() || !form.equipment.trim()) {
       toast.error("Please fill in your name, phone number, and required equipment.");
@@ -71,68 +73,62 @@ export function RentalRequestForm({
     }
 
     setIsSubmitting(true);
+    const operatorRequired =
+      form.operator.toLowerCase().includes("driver") ||
+      form.operator.toLowerCase().includes("operator");
 
-    const body = [
-      `Name: ${form.name.trim()}`,
-      `Phone: ${form.phone.trim()}`,
-      `Email: ${form.email.trim() || "Not provided"}`,
-      `Equipment Needed: ${form.equipment.trim()}`,
-      `Rental Start Date: ${form.startDate || "As soon as possible"}`,
-      `Rental Duration: ${form.duration}`,
-      `Machine Operator: ${form.operator}`,
-      `Jobsite Location: ${form.jobsiteLocation.trim() || "Southwest Houston / Will pick up at yard"}`,
-      "",
-      `Additional Notes:`,
-      form.message.trim() || "None",
-    ].join("\n");
+    try {
+      // 1. Submit to Dispatch Inbox (persists to MongoDB, adds dashboard notification & emails Zoho inbox)
+      const res = await submitClientInquiry({
+        senderName: form.name.trim(),
+        senderEmail: form.email.trim() || "inquiry@m3rental.com",
+        senderPhone: form.phone.trim(),
+        equipmentRequested: form.equipment.trim(),
+        rentalDuration: form.duration,
+        startDate: form.startDate || undefined,
+        jobsiteLocation: form.jobsiteLocation.trim() || "Houston Yard Pickup",
+        operatorRequired,
+        notes: form.message.trim() || undefined,
+        source: "contact_page",
+        website: form.website || undefined,
+        formLoadedAt: formLoadedAtRef.current,
+      });
 
-    const mailto = `${site.emailHref}?subject=${encodeURIComponent(
-      `Rental Request — ${form.equipment.trim()} (M3 Houston)`,
-    )}&body=${encodeURIComponent(body)}`;
+      if (!res.success) {
+        toast.error(res.error || "Could not submit your request. Please try again.");
+        return;
+      }
 
-    // Persist RFQ quote into MongoDB database
-    import("@/lib/api/quotes.functions").then(({ createQuoteDb }) => {
-      createQuoteDb({
-        data: {
-          customerName: form.name.trim(),
-          phone: form.phone.trim(),
-          email: form.email.trim() || "inquiry@m3rental.com",
-          equipmentRequested: form.equipment.trim(),
-          rentalDuration: form.duration,
-          jobsiteLocation: form.jobsiteLocation.trim() || "Houston Yard Pickup",
-          operatorRequired:
-            form.operator.toLowerCase().includes("driver") ||
-            form.operator.toLowerCase().includes("operator"),
-          ...(form.message.trim() ? { notes: form.message.trim() } : {}),
-        },
-      }).catch(() => {});
-    });
+      // 2. Also log RFQ quote record in MongoDB (skipNotification avoids duplicate email/notification)
+      import("@/lib/api/quotes.functions")
+        .then(({ createQuoteDb }) =>
+          createQuoteDb({
+            data: {
+              customerName: form.name.trim(),
+              phone: form.phone.trim(),
+              email: form.email.trim() || "inquiry@m3rental.com",
+              equipmentRequested: form.equipment.trim(),
+              rentalDuration: form.duration,
+              jobsiteLocation: form.jobsiteLocation.trim() || "Houston Yard Pickup",
+              operatorRequired,
+              ...(form.message.trim() ? { notes: form.message.trim() } : {}),
+              website: form.website || undefined,
+              formLoadedAt: formLoadedAtRef.current,
+              skipNotification: true,
+            },
+          }),
+        )
+        .catch(() => {});
 
-    // Submit to Dispatch Inbox
-    submitClientInquiry({
-      senderName: form.name.trim(),
-      senderEmail: form.email.trim() || "inquiry@m3rental.com",
-      senderPhone: form.phone.trim(),
-      equipmentRequested: form.equipment.trim(),
-      rentalDuration: form.duration,
-      jobsiteLocation: form.jobsiteLocation.trim() || "Houston Yard Pickup",
-      operatorRequired:
-        form.operator.toLowerCase().includes("driver") ||
-        form.operator.toLowerCase().includes("operator"),
-      notes: form.message.trim() || undefined,
-      source: "contact_page",
-    });
-
-    // Trigger email client
-    window.location.href = mailto;
-
-    setTimeout(() => {
-      setIsSubmitting(false);
       setIsSubmitted(true);
       toast.success("Rental request submitted!", {
-        description: `Logged in Houston dispatch database. Call ${site.phone} for immediate rollout.`,
+        description: `Sent to our Houston dispatch team and logged in our system. Call ${site.phone} for immediate rollout.`,
       });
-    }, 450);
+    } catch {
+      toast.error("Something went wrong sending your request. Please call us directly.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const copyInquiryDetails = () => {
@@ -153,6 +149,7 @@ Notes: ${form.message || "N/A"}`;
 
   const resetForm = () => {
     setIsSubmitted(false);
+    formLoadedAtRef.current = Date.now();
     setForm({
       name: "",
       phone: "",
@@ -163,6 +160,7 @@ Notes: ${form.message || "N/A"}`;
       operator: "Self-Operated (No driver needed)",
       jobsiteLocation: "",
       message: "",
+      website: "",
     });
     setActiveCategory("");
   };
@@ -175,16 +173,15 @@ Notes: ${form.message || "N/A"}`;
         </div>
 
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-[#16A34A] text-[11px] font-black uppercase tracking-wider mb-2">
-          Request Compiled Successfully
+          Request Received &amp; Dispatched
         </span>
 
         <h3 className="text-2xl sm:text-3xl font-black text-slate-900 font-display tracking-tight mb-2">
-          Your Rental Request is Ready!
+          Your Rental Request Has Been Sent!
         </h3>
 
         <p className="text-slate-600 text-sm max-w-lg mx-auto mb-6 leading-relaxed font-medium">
-          We opened your email client to dispatch the request directly to{" "}
-          <strong className="text-slate-900 font-bold">{site.email}</strong>. For instant confirmation and gate access within 15 minutes, please call our yard dispatcher.
+          Your inquiry has been logged in our Houston dispatch system and emailed to our team. For instant confirmation and gate access within 15 minutes, please call our yard dispatcher.
         </p>
 
         {/* Request summary box */}
@@ -244,6 +241,20 @@ Notes: ${form.message || "N/A"}`;
 
   return (
     <form onSubmit={onSubmit} className="space-y-5" id="rental-request-form">
+      {/* Hidden honeypot field — traps automated form bots */}
+      <div aria-hidden="true" className="hidden">
+        <label htmlFor={`${formId}-website`}>Website</label>
+        <input
+          id={`${formId}-website`}
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={form.website}
+          onChange={(e) => update("website")(e.target.value)}
+        />
+      </div>
+
       {/* Quick category filter chips */}
       <div>
         <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-2">

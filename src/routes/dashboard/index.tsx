@@ -28,6 +28,7 @@ import {
   SlidersHorizontal,
   Flame,
   Handshake,
+  Mail,
 } from "lucide-react";
 import {
   AreaChart,
@@ -84,10 +85,12 @@ const CATEGORY_DISTRIBUTION = [
 
 import { getDashboardOverviewDb, DashboardMetricsDoc } from "@/lib/api/dashboard.functions";
 import { updateBookingStatusDb } from "@/lib/api/bookings.functions";
+import { getInboxMessages, type DispatchMessage } from "@/lib/inbox-store";
 
 function DashboardOverviewPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [quotes, setQuotes] = useState<RentalQuote[]>([]);
+  const [recentMessages, setRecentMessages] = useState<DispatchMessage[]>([]);
   const [fleetCount, setFleetCount] = useState(0);
   const [chartTimeframe, setChartTimeframe] = useState<"7D" | "30D">("7D");
   const [inspectionBooking, setInspectionBooking] = useState<Booking | null>(null);
@@ -101,6 +104,7 @@ function DashboardOverviewPage() {
     const b = getBookings();
     setBookings(b);
     setQuotes(getQuotes());
+    setRecentMessages(getInboxMessages().slice(0, 8));
     setFleetCount(getManagedFleet().length);
 
     // 2. Fetch live telemetry directly from MongoDB Atlas
@@ -112,6 +116,7 @@ function DashboardOverviewPage() {
         if (res.data.dbStatus.connected) {
           setBookings((res.data.recentBookings || []) as unknown as Booking[]);
           setQuotes((res.data.recentQuotes || []) as unknown as RentalQuote[]);
+          setRecentMessages((res.data.recentMessages || []) as unknown as DispatchMessage[]);
           setFleetCount(res.data.totalFleetCount);
         }
       }
@@ -126,9 +131,11 @@ function DashboardOverviewPage() {
     loadData();
     window.addEventListener("m3-bookings-changed", loadData);
     window.addEventListener("m3-quotes-changed", loadData);
+    window.addEventListener("m3-inbox-changed", loadData);
     return () => {
       window.removeEventListener("m3-bookings-changed", loadData);
       window.removeEventListener("m3-quotes-changed", loadData);
+      window.removeEventListener("m3-inbox-changed", loadData);
     };
   }, []);
 
@@ -140,6 +147,8 @@ function DashboardOverviewPage() {
   const pendingBookings = bookings.filter((b) => b.paymentStatus === "verification_pending");
   const confirmedBookings = bookings.filter((b) => b.bookingStatus === "confirmed");
   const newQuotes = quotes.filter((q) => q.status === "new");
+  const unreadMessagesCount =
+    dbOverview?.unreadMessagesCount ?? recentMessages.filter((m) => m.unread).length;
 
   const handleApprove = async (id: string) => {
     try {
@@ -227,6 +236,14 @@ function DashboardOverviewPage() {
           >
             <QrCode className="size-3.5 text-emerald-600" />
             <span>QR Settings</span>
+          </Link>
+
+          <Link
+            to="/dashboard/inbox"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-bold shadow-2xs transition-all cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Mail className="size-3.5 text-emerald-600" />
+            <span>Inbox ({unreadMessagesCount})</span>
           </Link>
 
           <Link
@@ -616,7 +633,120 @@ function DashboardOverviewPage() {
         )}
       </div>
 
+      {/* ── RECENT FORM SUBMISSIONS & DISPATCH INBOX ── */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
+        <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-black text-slate-900">
+                Recent Website Form Submissions
+              </h3>
+              {unreadMessagesCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-500 text-white shadow-xs">
+                  {unreadMessagesCount} Unread
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Visitor inquiries submitted from the Homepage and Contact Page forms (also emailed to dispatch).
+            </p>
+          </div>
 
+          <Link
+            to="/dashboard/inbox"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#0040DD] hover:text-[#0036ba] hover:underline"
+          >
+            <span>Open Full Dispatch Inbox</span>
+            <ChevronRight className="size-3.5" />
+          </Link>
+        </div>
+
+        {recentMessages.length === 0 ? (
+          <div className="p-10 text-center text-slate-400">
+            <Mail className="size-9 mx-auto text-slate-300 mb-2" />
+            <p className="font-bold text-slate-600">No form submissions yet.</p>
+            <p className="text-xs text-slate-400 mt-0.5">
+              When visitors submit the website inquiry forms, they appear here and in your Zoho inbox.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500">
+                  <th className="py-3 px-4 sm:px-6">Visitor</th>
+                  <th className="py-3 px-4">Form Source</th>
+                  <th className="py-3 px-4">Equipment / Subject</th>
+                  <th className="py-3 px-4">Received</th>
+                  <th className="py-3 px-4 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-medium">
+                {recentMessages.slice(0, 6).map((m) => (
+                  <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3.5 px-4 sm:px-6">
+                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                        {m.unread && <span className="size-2 rounded-full bg-[#0040DD] shrink-0" />}
+                        <span>{m.senderName}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {m.senderPhone} {m.senderEmail && m.senderEmail !== "inquiry@m3rental.com" ? `• ${m.senderEmail}` : ""}
+                      </div>
+                    </td>
+
+                    <td className="py-3.5 px-4">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
+                          m.tag === "Landing Page Form"
+                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            : m.tag === "Contact Page Form"
+                              ? "bg-blue-50 text-[#0040DD] border border-blue-200"
+                              : "bg-slate-100 text-slate-700 border border-slate-200"
+                        }`}
+                      >
+                        {m.tag}
+                      </span>
+                    </td>
+
+                    <td className="py-3.5 px-4 max-w-xs">
+                      <div className="font-bold text-slate-900 truncate">
+                        {m.equipmentRequested || m.subject}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">{m.preview}</div>
+                    </td>
+
+                    <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                      {new Date(m.date).toLocaleString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </td>
+
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {m.emailNotified && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 className="size-3" />
+                            Emailed
+                          </span>
+                        )}
+                        <Link
+                          to="/dashboard/inbox"
+                          className="text-xs font-bold text-[#0040DD] hover:underline"
+                        >
+                          View
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* ── PAYMENT SCREENSHOT LIGHTBOX MODAL ── */}
       {inspectionBooking && (

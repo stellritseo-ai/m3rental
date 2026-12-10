@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { connectDB } from "../db";
 import { verifyAdminSession } from "./auth.functions";
+import { sendSellListingNotificationEmail } from "../email.server";
+import { checkFormBotSignals } from "../security.server";
 import {
   CLOUDINARY_SELL_FOLDER,
   deleteFromCloudinary,
@@ -57,14 +59,25 @@ export const createSellListingDb = createServerFn({ method: "POST" })
         preferredContact: z.enum(CONTACT_METHODS),
         bestTime: optionalText(60),
       }),
-      // Honeypot — real visitors never fill this hidden field.
+      // Honeypot & timing anti-bot signals
       website: z.string().optional(),
+      formLoadedAt: z.number().optional(),
     })
   )
   .handler(async ({ data }) => {
-    if (data.website) {
-      // Silently accept bots without storing anything.
-      return { success: true as const, id: "SELL-RECEIVED" };
+    const botCheck = checkFormBotSignals({
+      honeypot: data.website,
+      formLoadedAt: data.formLoadedAt,
+      identifier: data.seller.email || data.seller.phone,
+    });
+    if (botCheck.blocked) {
+      if (botCheck.silent) {
+        return { success: true as const, id: "SELL-RECEIVED" };
+      }
+      return {
+        success: false as const,
+        error: botCheck.error || "Too many requests. Please try again later.",
+      };
     }
 
     if (!data.images.every(isDataUrl)) {
@@ -143,6 +156,31 @@ export const createSellListingDb = createServerFn({ method: "POST" })
       await Promise.all(imageUrls.map((u) => deleteFromCloudinary(u)));
       return { success: false as const, error: "We couldn't save your listing. Please try again." };
     }
+
+    // Notify configured Zoho inbox (from .env)
+    await sendSellListingNotificationEmail({
+      id,
+      title: listing.title,
+      category: listing.category,
+      condition: listing.condition,
+      askingPrice: listing.askingPrice,
+      negotiable: listing.negotiable,
+      location: listing.location,
+      make: listing.make,
+      model: listing.model,
+      year: listing.year,
+      usage: listing.usage,
+      serialNumber: listing.serialNumber,
+      description: listing.description,
+      sellerName: listing.seller.name,
+      sellerPhone: listing.seller.phone,
+      sellerEmail: listing.seller.email,
+      sellerCompany: listing.seller.company,
+      preferredContact: listing.seller.preferredContact,
+      bestTime: listing.seller.bestTime,
+      imageUrls,
+      createdAt: listing.createdAt,
+    });
 
     return { success: true as const, id };
   });

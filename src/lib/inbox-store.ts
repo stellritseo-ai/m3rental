@@ -29,8 +29,10 @@ export interface DispatchMessage {
   tag: MessageTag;
   equipmentRequested?: string | undefined;
   rentalDuration?: string | undefined;
+  startDate?: string | undefined;
   jobsiteLocation?: string | undefined;
   operatorRequired?: boolean | undefined;
+  emailNotified?: boolean | undefined;
 }
 
 export const STORAGE_KEY_INBOX = "m3_rental_inbox_v1";
@@ -71,20 +73,29 @@ export function saveInboxMessages(messages: DispatchMessage[]): void {
 
 /**
  * Called when a client submits a form from the Landing Page or Contact Page.
- * Adds the message to dispatch inbox and synchronizes with MongoDB.
+ * Persists to MongoDB, emails notification inbox via Zoho SMTP, and updates local cache.
  */
-export function submitClientInquiry(input: {
+export async function submitClientInquiry(input: {
   senderName: string;
   senderEmail: string;
   senderPhone: string;
   company?: string | undefined;
   equipmentRequested?: string | undefined;
   rentalDuration?: string | undefined;
+  startDate?: string | undefined;
   jobsiteLocation?: string | undefined;
   operatorRequired?: boolean | undefined;
   notes?: string | undefined;
   source: "landing_page" | "contact_page";
-}): DispatchMessage {
+  website?: string | undefined;
+  formLoadedAt?: number | undefined;
+}): Promise<{
+  success: boolean;
+  persisted: boolean;
+  emailSent: boolean;
+  message?: DispatchMessage;
+  error?: string;
+}> {
   const now = new Date().toISOString();
   const id = `inq-${Date.now()}`;
   const tag: MessageTag =
@@ -96,6 +107,7 @@ export function submitClientInquiry(input: {
 
   const messageBody = [
     input.equipmentRequested ? `Equipment: ${input.equipmentRequested}` : null,
+    input.startDate ? `Start Date: ${input.startDate}` : null,
     input.rentalDuration ? `Duration: ${input.rentalDuration}` : null,
     input.jobsiteLocation ? `Jobsite: ${input.jobsiteLocation}` : null,
     input.operatorRequired !== undefined
@@ -129,18 +141,15 @@ export function submitClientInquiry(input: {
     tag,
     equipmentRequested: input.equipmentRequested,
     rentalDuration: input.rentalDuration,
+    startDate: input.startDate,
     jobsiteLocation: input.jobsiteLocation,
     operatorRequired: input.operatorRequired,
   };
 
-  const current = getInboxMessages();
-  const updated = [newMsg, ...current];
-  saveInboxMessages(updated);
-
-  // Sync to MongoDB database
   if (typeof window !== "undefined") {
-    import("./api/inbox.functions").then(({ createMessageDb }) => {
-      createMessageDb({
+    try {
+      const { createMessageDb } = await import("./api/inbox.functions");
+      const res = await createMessageDb({
         data: {
           id: newMsg.id,
           senderName: input.senderName,
@@ -149,15 +158,51 @@ export function submitClientInquiry(input: {
           company: input.company,
           subject,
           message: messageBody || "No additional message text.",
-          tag: "Fleet Booking",
+          tag,
+          equipmentRequested: input.equipmentRequested,
+          rentalDuration: input.rentalDuration,
+          startDate: input.startDate,
+          jobsiteLocation: input.jobsiteLocation,
+          operatorRequired: input.operatorRequired,
+          website: input.website,
+          formLoadedAt: input.formLoadedAt,
         },
-      }).catch((err) => {
-        console.warn("[DB] Could not sync inbound message to MongoDB:", err);
       });
-    }).catch(() => {});
+
+      if (!res?.success) {
+        return {
+          success: false,
+          persisted: false,
+          emailSent: false,
+          error: (res as any)?.error || "Could not submit your request. Please try again.",
+        };
+      }
+
+      const savedMsg: DispatchMessage = (res.message as DispatchMessage | undefined) || newMsg;
+      if (res.persisted) {
+        const current = getInboxMessages();
+        const updated = [savedMsg, ...current.filter((m) => m.id !== savedMsg.id)];
+        saveInboxMessages(updated);
+      }
+
+      return {
+        success: true,
+        persisted: Boolean(res.persisted),
+        emailSent: Boolean(res.emailSent),
+        message: savedMsg,
+      };
+    } catch (err: any) {
+      console.warn("[DB] Could not sync inbound message to server:", err);
+      return {
+        success: false,
+        persisted: false,
+        emailSent: false,
+        error: "Network error — please try again or call (281) 933-5000.",
+      };
+    }
   }
 
-  return newMsg;
+  return { success: true, persisted: false, emailSent: false, message: newMsg };
 }
 
 /**

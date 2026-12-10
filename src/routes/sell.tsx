@@ -215,6 +215,7 @@ function SellPage() {
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formTopRef = useRef<HTMLDivElement>(null);
+  const formLoadedAtRef = useRef<number>(Date.now());
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -326,6 +327,7 @@ function SellPage() {
             bestTime: opt(form.bestTime),
           },
           website: opt(form.website),
+          formLoadedAt: formLoadedAtRef.current,
         },
       });
 
@@ -347,6 +349,7 @@ function SellPage() {
   };
 
   const resetAll = () => {
+    formLoadedAtRef.current = Date.now();
     setForm(INITIAL);
     setPhotos([]);
     setErrors({});

@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
@@ -41,6 +41,9 @@ import {
 import { site } from "@/lib/site";
 import { AdminLogin } from "@/components/admin/AdminLogin";
 import { verifyAdminSession, logoutAdmin } from "@/lib/api/auth.functions";
+import { getNotificationsDb } from "@/lib/api/notifications.functions";
+import { getMessagesDb } from "@/lib/api/inbox.functions";
+import { getInboxMessages } from "@/lib/inbox-store";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard")({
@@ -81,6 +84,7 @@ interface NavSection {
 function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
@@ -95,6 +99,7 @@ function DashboardLayout() {
   const [notifications, setNotifications] = useState<DashboardNotification[]>([]);
   const [pendingBookingsCount, setPendingBookingsCount] = useState(0);
   const [newQuotesCount, setNewQuotesCount] = useState(0);
+  const [unreadInboxCount, setUnreadInboxCount] = useState(0);
 
   // Check auth on mount
   useEffect(() => {
@@ -133,6 +138,26 @@ function DashboardLayout() {
     );
     const quotes = getQuotes();
     setNewQuotesCount(quotes.filter((q) => q && q.status === "new").length);
+    const inbox = getInboxMessages();
+    setUnreadInboxCount(inbox.filter((m) => m && m.unread).length);
+  };
+
+  const syncLiveAlerts = async () => {
+    try {
+      const [notifRes, msgRes] = await Promise.all([getNotificationsDb(), getMessagesDb()]);
+      if (notifRes?.success && Array.isArray(notifRes.notifications)) {
+        setNotifications(notifRes.notifications as DashboardNotification[]);
+        try {
+          localStorage.setItem("m3_rental_notifications_v1", JSON.stringify(notifRes.notifications));
+        } catch {}
+      }
+      if (msgRes?.success && Array.isArray(msgRes.messages)) {
+        setUnreadInboxCount(msgRes.messages.filter((m) => m && m.unread).length);
+        try {
+          localStorage.setItem("m3_rental_inbox_v1", JSON.stringify(msgRes.messages));
+        } catch {}
+      }
+    } catch {}
   };
 
   useEffect(() => {
@@ -140,13 +165,16 @@ function DashboardLayout() {
       return;
     }
     refreshData();
+    syncLiveAlerts();
     window.addEventListener("m3-bookings-changed", refreshData);
     window.addEventListener("m3-notifs-changed", refreshData);
     window.addEventListener("m3-quotes-changed", refreshData);
+    window.addEventListener("m3-inbox-changed", refreshData);
     return () => {
       window.removeEventListener("m3-bookings-changed", refreshData);
       window.removeEventListener("m3-notifs-changed", refreshData);
       window.removeEventListener("m3-quotes-changed", refreshData);
+      window.removeEventListener("m3-inbox-changed", refreshData);
     };
   }, [isAuthenticated]);
 
@@ -267,6 +295,9 @@ function DashboardLayout() {
           label: "Dispatch Inbox",
           to: "/dashboard/inbox",
           icon: Mail,
+          badge: unreadInboxCount > 0 ? `${unreadInboxCount} New` : null,
+          badgeColor: "bg-emerald-500 text-slate-950 font-black",
+          pulse: unreadInboxCount > 0,
         },
       ],
     },
@@ -596,7 +627,13 @@ function DashboardLayout() {
                           key={n.id}
                           onClick={() => {
                             markNotificationAsRead(n.id);
-                            setNotifications(getNotifications());
+                            setNotifications((prev) =>
+                              prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)),
+                            );
+                            if (n.link) {
+                              setNotificationsOpen(false);
+                              navigate({ to: n.link as any });
+                            }
                           }}
                           className={`p-3 rounded-xl border transition-all cursor-pointer ${n.read
                               ? "bg-white border-slate-100 text-slate-600 hover:bg-slate-50"

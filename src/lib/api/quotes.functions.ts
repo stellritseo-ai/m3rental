@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { connectDB } from "../db";
 import { upsertCustomer } from "../customers.server";
+import { sendInquiryNotificationEmail } from "../email.server";
+import { checkFormBotSignals } from "../security.server";
 
 export type QuoteStatus = "new" | "quoted" | "confirmed" | "declined";
 
@@ -69,9 +71,20 @@ export const createQuoteDb = createServerFn({ method: "POST" })
       operatorRequired: z.boolean(),
       notes: z.string().optional(),
       quotedAmount: z.number().optional(),
+      website: z.string().optional(),
+      formLoadedAt: z.number().optional(),
+      skipNotification: z.boolean().optional(),
     })
   )
   .handler(async ({ data }) => {
+    const botCheck = checkFormBotSignals({
+      honeypot: data.website,
+      formLoadedAt: data.formLoadedAt,
+    });
+    if (botCheck.blocked) {
+      return { success: true, skipped: true };
+    }
+
     const now = new Date();
     const datePrefix = now.toISOString().slice(0, 10).replace(/-/g, "");
     const randomSuffix = Math.floor(100 + Math.random() * 900);
@@ -99,16 +112,18 @@ export const createQuoteDb = createServerFn({ method: "POST" })
       if (db) {
         await db.collection("quotes").insertOne(newQuote as any);
 
-        // Add notification
-        await db.collection("notifications").insertOne({
-          id: `notif-${Date.now()}`,
-          title: `New RFQ Quote #${quoteId}`,
-          message: `${data.customerName} requested quote for ${data.equipmentRequested} (${data.rentalDuration}).`,
-          type: "quote",
-          link: "/dashboard/quotes",
-          read: false,
-          createdAt: now.toISOString(),
-        });
+        if (!data.skipNotification) {
+          // Add notification
+          await db.collection("notifications").insertOne({
+            id: `notif-${Date.now()}`,
+            title: `New RFQ Quote #${quoteId}`,
+            message: `${data.customerName} requested quote for ${data.equipmentRequested} (${data.rentalDuration}).`,
+            type: "quote",
+            link: "/dashboard/inbox",
+            read: false,
+            createdAt: now.toISOString(),
+          });
+        }
 
         // Upsert customer (shared helper → consistent id/firstSeen/lastActive fields)
         await upsertCustomer(db, {
@@ -124,6 +139,24 @@ export const createQuoteDb = createServerFn({ method: "POST" })
       }
     } catch (err: any) {
       console.warn("[DB] Error saving quote to MongoDB:", err);
+    }
+
+    if (!data.skipNotification) {
+      await sendInquiryNotificationEmail({
+        id: quoteId,
+        sourceLabel: "Rental Quote Request",
+        senderName: data.customerName,
+        senderEmail: data.email,
+        senderPhone: data.phone,
+        company: data.companyName,
+        subject: `Quote Request: ${data.equipmentRequested}`,
+        equipmentRequested: data.equipmentRequested,
+        rentalDuration: data.rentalDuration,
+        jobsiteLocation: data.jobsiteLocation,
+        operatorRequired: data.operatorRequired,
+        notes: data.notes,
+        submittedAt: now.toISOString(),
+      });
     }
 
     return { success: true, quote: newQuote };

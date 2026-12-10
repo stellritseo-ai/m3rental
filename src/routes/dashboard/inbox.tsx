@@ -36,10 +36,8 @@ import {
   deleteInboxMessage,
   getInboxMessages,
   purgeAllInboxMessages,
-  submitClientInquiry,
   updateInboxMessage,
   type DispatchMessage,
-  type MessageTag,
 } from "@/lib/inbox-store";
 import { getMessagesDb } from "@/lib/api/inbox.functions";
 
@@ -606,6 +604,12 @@ function DashboardInboxPage() {
                       <span className="text-[11px] sm:text-xs text-slate-400 font-medium">
                         Received {new Date(activeMessage.date).toLocaleString()}
                       </span>
+                      {activeMessage.emailNotified && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="size-3" />
+                          Emailed to Dispatch
+                        </span>
+                      )}
                     </div>
                     <h3 className="text-base sm:text-lg font-black text-slate-900 font-display mt-1">
                       {activeMessage.subject}
@@ -732,6 +736,15 @@ function DashboardInboxPage() {
                             <span className="text-slate-500 block text-[11px] font-medium">Requested Duration</span>
                             <span className="font-bold text-slate-900 block mt-0.5">
                               {activeMessage.rentalDuration}
+                            </span>
+                          </div>
+                        )}
+
+                        {activeMessage.startDate && (
+                          <div>
+                            <span className="text-slate-500 block text-[11px] font-medium">Start Date</span>
+                            <span className="font-bold text-slate-900 block mt-0.5">
+                              {activeMessage.startDate}
                             </span>
                           </div>
                         )}

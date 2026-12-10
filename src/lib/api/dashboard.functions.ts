@@ -4,15 +4,18 @@ import { categories } from "@/data/equipment";
 import { BookingDoc } from "./bookings.functions";
 import { RentalQuoteDoc } from "./quotes.functions";
 import { ManagedEquipmentDoc } from "./equipment.functions";
+import { DispatchMessageDoc } from "./inbox.functions";
 
 export interface DashboardMetricsDoc {
   totalRevenue: number;
   activeRentalsCount: number;
   pendingVerificationsCount: number;
   openQuotesCount: number;
+  unreadMessagesCount: number;
   totalFleetCount: number;
   recentBookings: BookingDoc[];
   recentQuotes: RentalQuoteDoc[];
+  recentMessages: DispatchMessageDoc[];
   categoryDistribution: Array<{ name: string; count: number; fill: string }>;
   trendData7D: Array<{ label: string; revenue: number; bookings: number; contractors: number }>;
   trendData30D: Array<{ label: string; revenue: number; bookings: number; contractors: number }>;
@@ -41,9 +44,11 @@ function emptyMetrics(connected: boolean): DashboardMetricsDoc {
     activeRentalsCount: 0,
     pendingVerificationsCount: 0,
     openQuotesCount: 0,
+    unreadMessagesCount: 0,
     totalFleetCount: 0,
     recentBookings: [],
     recentQuotes: [],
+    recentMessages: [],
     categoryDistribution: [],
     trendData7D: DAY_LABELS.map((label) => ({ label, revenue: 0, bookings: 0, contractors: 0 })),
     trendData30D: [1, 2, 3, 4].map((w) => ({ label: `Week ${w}`, revenue: 0, bookings: 0, contractors: 0 })),
@@ -85,10 +90,15 @@ export const getDashboardOverviewDb = createServerFn({ method: "POST" })
         return { success: true, data: emptyMetrics(false) };
       }
 
-      const [allBookings, allQuotes, allEquipment] = await Promise.all([
+      const [allBookings, allQuotes, allEquipment, allMessages] = await Promise.all([
         db.collection<BookingDoc>("bookings").find({}).sort({ createdAt: -1 }).toArray(),
         db.collection<RentalQuoteDoc>("quotes").find({}).sort({ createdAt: -1 }).toArray(),
         db.collection<ManagedEquipmentDoc>("equipment").find({}, { projection: { category: 1 } }).toArray(),
+        db
+          .collection<DispatchMessageDoc>("messages")
+          .find({ id: { $nin: ["msg-1", "msg-2", "msg-3", "msg-101", "msg-102", "msg-103"] } })
+          .sort({ date: -1 })
+          .toArray(),
       ]);
 
       // ── Real KPIs ──
@@ -110,6 +120,7 @@ export const getDashboardOverviewDb = createServerFn({ method: "POST" })
       });
 
       const openQuotesCount = allQuotes.filter((q) => q.status === "new" || q.status === "quoted").length;
+      const unreadMessagesCount = allMessages.filter((m) => m.unread).length;
 
       const strip = <T,>(docs: T[]) => docs.map((d) => {
         const { _id, ...rest } = d as any;
@@ -151,9 +162,11 @@ export const getDashboardOverviewDb = createServerFn({ method: "POST" })
           activeRentalsCount,
           pendingVerificationsCount,
           openQuotesCount,
+          unreadMessagesCount,
           totalFleetCount: allEquipment.length,
           recentBookings: strip(allBookings.slice(0, 8)),
           recentQuotes: strip(allQuotes.slice(0, 6)),
+          recentMessages: strip(allMessages.slice(0, 8)),
           categoryDistribution,
           trendData7D: buildTrend(allBookings, buckets7),
           trendData30D: buildTrend(allBookings, buckets30),

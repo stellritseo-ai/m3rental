@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowRight,
@@ -21,6 +21,7 @@ import { directionsUrl, mapEmbedUrl, site } from "@/lib/site";
 import { submitClientInquiry } from "@/lib/inbox-store";
 
 export function LocationSection() {
+  const formLoadedAtRef = useRef<number>(Date.now());
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -29,6 +30,7 @@ export function LocationSection() {
     duration: "Daily",
     operator: "No operator needed",
     message: "",
+    website: "", // anti-bot honeypot
   });
 
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -38,7 +40,7 @@ export function LocationSection() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim()) {
       toast.error("Please enter your name and phone number.");
@@ -46,45 +48,60 @@ export function LocationSection() {
     }
 
     setIsSubmitting(true);
+    const operatorRequired =
+      form.operator.toLowerCase().includes("operator") ||
+      form.operator.toLowerCase().includes("driver");
 
-    const body = [
-      `Name: ${form.name}`,
-      `Phone: ${form.phone}`,
-      `Email: ${form.email || "Not provided"}`,
-      `Equipment Needed: ${form.equipment || "General fleet inquiry"}`,
-      `Rental Duration: ${form.duration}`,
-      `Machine Operator: ${form.operator}`,
-      "",
-      `Notes: ${form.message || "None"}`,
-    ].join("\n");
-
-    // Submit to Dispatch Inbox
-    submitClientInquiry({
-      senderName: form.name.trim(),
-      senderEmail: form.email.trim() || "inquiry@m3rental.com",
-      senderPhone: form.phone.trim(),
-      equipmentRequested: form.equipment.trim() || undefined,
-      rentalDuration: form.duration,
-      operatorRequired:
-        form.operator.toLowerCase().includes("operator") ||
-        form.operator.toLowerCase().includes("driver"),
-      notes: form.message.trim() || undefined,
-      source: "landing_page",
-    });
-
-    const mailto = `${site.emailHref}?subject=${encodeURIComponent(
-      `Rental Inquiry — ${form.equipment || "Houston Equipment"}`
-    )}&body=${encodeURIComponent(body)}`;
-
-    window.location.href = mailto;
-
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-      toast.success("Inquiry prepared! We will confirm availability shortly.", {
-        description: `You can also call ${site.phone} for immediate yard dispatch.`,
+    try {
+      // Submit to Dispatch Inbox (saves to MongoDB, creates dashboard notification & emails Zoho inbox)
+      const res = await submitClientInquiry({
+        senderName: form.name.trim(),
+        senderEmail: form.email.trim() || "inquiry@m3rental.com",
+        senderPhone: form.phone.trim(),
+        equipmentRequested: form.equipment.trim() || undefined,
+        rentalDuration: form.duration,
+        operatorRequired,
+        notes: form.message.trim() || undefined,
+        source: "landing_page",
+        website: form.website || undefined,
+        formLoadedAt: formLoadedAtRef.current,
       });
-    }, 400);
+
+      if (!res.success) {
+        toast.error(res.error || "Could not send your inquiry. Please try again.");
+        return;
+      }
+
+      // Also persist RFQ quote record in MongoDB without duplicating email/notification
+      import("@/lib/api/quotes.functions")
+        .then(({ createQuoteDb }) =>
+          createQuoteDb({
+            data: {
+              customerName: form.name.trim(),
+              phone: form.phone.trim(),
+              email: form.email.trim() || "inquiry@m3rental.com",
+              equipmentRequested: form.equipment.trim() || "General Fleet Inquiry",
+              rentalDuration: form.duration,
+              jobsiteLocation: "Houston Yard Pickup",
+              operatorRequired,
+              ...(form.message.trim() ? { notes: form.message.trim() } : {}),
+              website: form.website || undefined,
+              formLoadedAt: formLoadedAtRef.current,
+              skipNotification: true,
+            },
+          }),
+        )
+        .catch(() => {});
+
+      setIsSubmitted(true);
+      toast.success("Inquiry sent! We will confirm availability shortly.", {
+        description: `Sent to our dispatch inbox & email. You can also call ${site.phone} for immediate rollout.`,
+      });
+    } catch {
+      toast.error("Something went wrong sending your inquiry. Please call us directly.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -160,10 +177,10 @@ export function LocationSection() {
                   </div>
 
                   <h4 className="text-2xl font-black text-slate-900 font-display mb-1.5">
-                    Rental Request Prepared!
+                    Rental Request Sent!
                   </h4>
                   <p className="text-slate-600 text-sm max-w-md mx-auto mb-6 leading-relaxed font-medium">
-                    Your inquiry has been compiled. You can also call our yard dispatcher directly at{" "}
+                    Your inquiry has been delivered to our Houston dispatch dashboard and email. You can also call our yard dispatcher directly at{" "}
                     <strong className="text-slate-900 font-bold">{site.phone}</strong> for instant confirmation.
                   </p>
 
@@ -180,6 +197,7 @@ export function LocationSection() {
                       type="button"
                       onClick={() => {
                         setIsSubmitted(false);
+                        formLoadedAtRef.current = Date.now();
                         setForm({
                           name: "",
                           phone: "",
@@ -188,6 +206,7 @@ export function LocationSection() {
                           duration: "Daily",
                           operator: "No operator needed",
                           message: "",
+                          website: "",
                         });
                       }}
                       className="px-5 py-3 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider hover:bg-slate-100 transition-all cursor-pointer"
@@ -199,6 +218,19 @@ export function LocationSection() {
               ) : (
                 /* Active Form */
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  {/* Hidden honeypot field — traps automated form bots */}
+                  <div aria-hidden="true" className="hidden">
+                    <label htmlFor="location-form-website">Website</label>
+                    <input
+                      id="location-form-website"
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={form.website}
+                      onChange={(e) => update("website")(e.target.value)}
+                    />
+                  </div>
                   {/* Row 1: Full Name & Phone Number */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>

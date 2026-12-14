@@ -2,9 +2,9 @@ import { getEnv } from "./env.server";
 
 const DEFAULT_ALLOWED_COUNTRIES = ["US", "NP"];
 
-// Search engines & social link preview bots that are allowed (when coming from allowed regions)
+// Search engines, social previews, and hosting/proxy healthchecks that must stay allowed
 const ALLOWED_GOOD_BOT_RE =
-  /googlebot|bingbot|duckduckbot|twitterbot|facebookexternalhit|linkedinbot|whatsapp|slackbot|discordbot|telegrambot|applebot(?!-extended)/i;
+  /googlebot|bingbot|duckduckbot|twitterbot|facebookexternalhit|linkedinbot|whatsapp|slackbot|discordbot|telegrambot|applebot(?!-extended)|litespeed|hostinger|healthcheck|kube-probe|elb-healthchecker|uptimerobot/i;
 
 // Known scrapers, AI training crawlers, SEO spiders, vulnerability scanners, and automated HTTP clients
 const BLOCKED_BOT_UA_RE = new RegExp(
@@ -254,6 +254,17 @@ function isLocalhostHost(hostname: string): boolean {
   return h === "localhost" || h === "127.0.0.1" || h === "::1" || h.endsWith(".local");
 }
 
+function isLoopbackIp(ip: string): boolean {
+  const cleaned = ip.trim().toLowerCase();
+  return (
+    cleaned === "127.0.0.1" ||
+    cleaned === "::1" ||
+    cleaned === "::ffff:127.0.0.1" ||
+    cleaned.startsWith("10.") ||
+    cleaned.startsWith("192.168.")
+  );
+}
+
 function prefersHtml(request: Request): boolean {
   const accept = request.headers.get("accept") || "";
   return accept.includes("text/html") && !request.url.includes("/_serverFn");
@@ -397,7 +408,13 @@ export async function enforceRequestSecurity(request: Request): Promise<Response
   }
 
   const pathname = url.pathname.toLowerCase();
-  const isLocal = isLocalhostHost(url.hostname);
+  const visitorIp = getVisitorIp(request);
+  const isLocal = isLocalhostHost(url.hostname) || isLoopbackIp(visitorIp);
+
+  // Allow internal health-check probes from the hosting proxy (prevents false 503s)
+  if (request.method === "HEAD" && (pathname === "/" || pathname === "/health" || pathname === "/api/health")) {
+    return null;
+  }
 
   // 1. Block malicious scanner & CMS probe paths immediately (zero SSR / DB overhead)
   if (

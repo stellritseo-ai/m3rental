@@ -48,8 +48,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      const blocked = await enforceRequestSecurity(request);
-      if (blocked) return blocked;
+      try {
+        const blocked = await enforceRequestSecurity(request);
+        if (blocked) return blocked;
+      } catch (secErr) {
+        console.warn("[SECURITY] Guard error (failing open):", secErr);
+      }
 
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

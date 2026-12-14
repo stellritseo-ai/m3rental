@@ -35,7 +35,10 @@ async function readDotEnv(): Promise<Record<string, string>> {
 
 export async function getEnv(name: string): Promise<string | undefined> {
   const fromProcess = process.env[name];
-  if (typeof fromProcess === "string" && fromProcess.trim()) return fromProcess.trim();
+  if (typeof fromProcess === "string") {
+    const cleaned = fromProcess.trim().replace(/^["']|["']$/g, "");
+    if (cleaned) return cleaned;
+  }
   const dotenv = await readDotEnv();
   const fromFile = dotenv[name];
   return typeof fromFile === "string" && fromFile.trim() ? fromFile.trim() : undefined;

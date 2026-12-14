@@ -236,6 +236,9 @@ export function getVisitorCountry(request: Request): string | null {
   const headerCountry =
     request.headers.get("x-vercel-ip-country") ||
     request.headers.get("cf-ipcountry") ||
+    request.headers.get("geoip-country-code") ||
+    request.headers.get("x-litespeed-country") ||
+    request.headers.get("x-hostinger-country") ||
     request.headers.get("cloudfront-viewer-country") ||
     request.headers.get("fly-client-country") ||
     request.headers.get("x-country-code") ||

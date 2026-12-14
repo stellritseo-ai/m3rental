@@ -7,6 +7,21 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 const isVercel = Boolean(process.env["VERCEL"] || process.env["NITRO_PRESET"] === "vercel");
+const isCloudflare = Boolean(
+  process.env["CF_PAGES"] ||
+    process.env["LOVABLE_SANDBOX"] === "1" ||
+    process.env["DEV_SERVER__PROJECT_PATH"] ||
+    process.env["NITRO_PRESET"]?.startsWith("cloudflare"),
+);
+const explicitPreset = process.env["NITRO_PRESET"];
+
+const resolvedPreset = isVercel
+  ? "vercel"
+  : explicitPreset
+    ? explicitPreset
+    : isCloudflare
+      ? undefined
+      : "node-server";
 
 export default defineConfig({
   tanstackStart: {
@@ -15,7 +30,7 @@ export default defineConfig({
     server: { entry: "server" },
   },
   nitro: {
-    ...(isVercel ? { preset: "vercel" } : {}),
+    ...(resolvedPreset ? { preset: resolvedPreset } : {}),
     ...({
       alias: {
         "punycode/": "punycode",
